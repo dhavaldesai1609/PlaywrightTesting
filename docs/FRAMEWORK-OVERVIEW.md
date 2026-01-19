@@ -44,6 +44,7 @@ This framework is designed for teams with mixed skill sets:
 
 ## 3.1 UI Automation
 - Cross-browser testing: Chromium, Firefox, WebKit
+- Mobile testing: Android (Pixel 5), iOS (iPhone 12)
 - Parallel execution for speed
 - Auto-waiting locators
 - Screenshots, videos, traces on failure
@@ -62,13 +63,14 @@ This framework is designed for teams with mixed skill sets:
 - WCAG-compliant accessibility scans
 - Automatic issue detection with severity levels
 
-## 3.5 Visual Regression Testing
-- Pixel-by-pixel image comparison
-- Helps detect UI layout changes
+## 3.6 Test Reporting
+- Playwright HTML reports
+- Allure detailed test reports with steps and attachments
+- JUnit XML for CI/CD integration
 
-## 3.6 CI/CD Integration
+## 3.7 CI/CD Integration
 - Pre-built Azure DevOps pipeline
-- Publishes Playwright + BDD reports
+- Publishes Playwright + Allure reports
 - Uploads artifacts (videos, screenshots, traces)
 
 ---

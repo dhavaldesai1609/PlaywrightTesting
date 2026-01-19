@@ -72,11 +72,15 @@ This installs:
 ## 5.1 Running Classic Playwright Tests (spec.ts)
 
 Run all UI tests:
-
 npm run test:ui
 
-View the Playwright HTML report:
+Run API tests:
+npm run test:api
 
+Run mobile tests (Pixel 5 & iPhone 12):
+npm run test:mobile
+
+View the Playwright HTML report:
 npm run test:report
 
 This opens an interactive report showing:
@@ -85,6 +89,9 @@ This opens an interactive report showing:
 - test steps
 - DOM snapshots
 - trace logs
+
+Generate and view Allure detailed report:
+npm run allure:report
 
 ---
 
@@ -136,10 +143,10 @@ You can add new tests under these folders:
 
 UI Tests → tests/ui  
 API Tests → tests/api  
-Accessibility Tests → tests/a11y  
 BDD Feature Files → tests/bdd/features  
 BDD Step Definitions → tests/bdd/steps  
-Page Objects → src/pages
+Page Objects → src/pages  
+API Services → src/services
 
 The framework automatically detects new test files.
 

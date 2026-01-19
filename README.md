@@ -79,10 +79,11 @@ npm run build
 # Run all tests
 npm test
 
-# Run specific test type
-npx playwright test tests/ui/
-npx playwright test tests/api/
-npx playwright test tests/a11y/
+# Run specific test suites
+npm run test:ui       # Run UI tests
+npm run test:api      # Run API tests
+npm run test:mobile   # Run mobile tests (Pixel 5 & iPhone 12)
+npm run bdd           # Run BDD tests
 
 # Run with specific options
 npx playwright test --headed              # Show browser
@@ -91,8 +92,10 @@ npx playwright test --reporter=list       # List reporter
 npx playwright test -g "Step 1"          # Run specific test
 npx playwright test --workers=1          # Single worker
 
-# Generate HTML report
-npx playwright show-report
+# Generate Reports
+npm run test:report        # Playwright HTML report
+npm run allure:report      # Allure detailed report
+npm run bdd:report         # BDD HTML report
 ```
 
 ## 📁 Project Structure
@@ -100,51 +103,51 @@ npx playwright show-report
 ```
 PlaywrightTesting/
 ├── src/
+│   ├── services/
+│   │   ├── dogapiService.ts           # API service classes
+│   │   ├── jsonplaceholderService.ts
+│   │   ├── pokeapiService.ts
+│   │   └── ...
 │   ├── helpers/
 │   │   ├── base/
-│   │   │   └── BaseAPIService.ts        # Abstract base class
+│   │   │   └── BaseAPIService.ts       # Abstract base class
 │   │   ├── common/
-│   │   │   ├── CommonAssertions.ts      # Assertion library
-│   │   │   └── TestDataFactory.ts       # Test data generator
-│   │   ├── [ServiceName]Service.ts      # Reusable service classes
+│   │   │   ├── CommonAssertions.ts     # Assertion library
+│   │   │   └── TestDataFactory.ts      # Test data generator
 │   │   ├── pages/
-│   │   │   └── [PageName].ts            # Page objects for UI tests
+│   │   │   └── [PageName].ts           # Page objects for UI tests
 │   │   ├── apiValidation.ts
 │   │   ├── schema.ts
 │   │   └── a11y.ts
 │   └── contracts/
-│       └── [schema].json                # JSON schemas for validation
+│       └── [schema].json               # JSON schemas for validation
 ├── tests/
-│   ├── ui/                              # UI tests
+│   ├── ui/                             # UI tests
 │   │   └── [page].spec.ts
-│   ├── api/                             # API tests
-│   │   └── [service]-refactored.spec.ts
-│   ├── bdd/                             # BDD tests
-│   │   ├── features/
-│   │   ├── steps/
-│   │   └── support/
-│   └── a11y/                            # Accessibility tests
-│       └── a11y.spec.ts
-│   │   └── [original test files]
-│   ├── bdd/                      # BDD Tests
-│   │   ├── features/
-│   │   ├── steps/
-│   │   └── support/
-│   └── a11y/                     # Accessibility Tests
-│       └── a11y.spec.ts
-├── docs/                         # Documentation
+│   ├── api/                            # API tests
+│   │   └── [service].spec.ts
+│   └── bdd/                            # BDD Tests
+│       ├── features/
+│       ├── steps/
+│       └── support/
+├── docs/                               # Documentation (14 guides)
+│   ├── QUICK-REFERENCE.md
 │   ├── SETUP.md
 │   ├── FRAMEWORK-OVERVIEW.md
+│   ├── PROJECT-STRUCTURE.md
 │   ├── API-SERVICE-CLASSES.md
 │   ├── API-TESTING-EXAMPLES.md
 │   ├── PAGE-OBJECT-MODEL.md
+│   ├── WRITING-SPEC-TESTS.md
 │   ├── WRITING-BDD-TESTS.md
 │   ├── CI-CD-AZURE.md
-│   └── TROUBLESHOOTING.md
-├── playwright.config.ts          # Playwright configuration
-├── tsconfig.json                 # TypeScript configuration
-├── cucumber.js                   # Cucumber configuration
-└── package.json                  # Dependencies
+│   ├── FEATURE-ROADMAP.md
+│   ├── TROUBLESHOOTING.md
+│   └── GITHUB_SETUP.md
+├── playwright.config.ts                # Playwright configuration
+├── tsconfig.json                       # TypeScript configuration
+├── cucumber.js                         # Cucumber configuration
+└── package.json                        # Dependencies
 ```
 
 ## 📖 Documentation

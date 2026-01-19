@@ -31,6 +31,7 @@ This directory contains all framework-level logic such as Page Objects, helpers,
 ```
 src/
   pages/
+  services/
   helpers/
   fixtures/
   data/
@@ -49,10 +50,24 @@ Purpose:
 - Improves code reuse
 - Keeps tests clean
 
-## 2.2 `src/helpers/`
+## 2.2 `src/services/`
+Contains API service classes that wrap API endpoints and HTTP methods.
+- Services extend `BaseAPIService` base class
+- Example files:
+    - `dogapiService.ts`
+    - `jsonplaceholderService.ts`
+    - `pokeapiService.ts`
+
+Purpose:
+- Reusable API interactions
+- Centralized endpoint management
+- Consistent error handling
+
+## 2.3 `src/helpers/`
 Contains general-purpose utilities used across the framework.
-- Accessibility helper (`a11y.ts`)
+- Core helpers in `base/` and `common/` subdirectories
 - JSON Schema validation helper (`schema.ts`)
+- API validation utilities (`apiValidation.ts`)
 - Custom utilities if needed
 
 ## 2.3 `src/fixtures/`

@@ -14,6 +14,7 @@
     "test": "playwright test",
     "test:ui": "playwright test tests/ui",
     "test:api": "playwright test tests/api",
+    "test:mobile": "playwright test --project='Mobile Chrome' --project='Mobile Safari'",
     "test:debug": "playwright test --debug",
     "test:report": "playwright show-report",
     "allure:report": "allure generate allure-results --clean -o allure-report && allure open allure-report",

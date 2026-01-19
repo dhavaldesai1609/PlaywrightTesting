@@ -14,6 +14,6 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: [ ['list'], ['junit', { outputFile: 'reports/junit-playwright.xml' }], ['html', { outputFolder: 'playwright-report', open: 'never' }], ['allure-playwright'] ],
   use: { baseURL: process.env.BASE_URL || 'https://playwright.dev', trace: 'on-first-retry', screenshot: 'only-on-failure', video: 'retain-on-failure' },
-  projects: [ { name:'Chromium', use:{...devices['Desktop Chrome']} }, { name:'Firefox', use:{...devices['Desktop Firefox']} }, { name:'WebKit', use:{...devices['Desktop Safari']} } ],
+  projects: [ { name:'Chromium', use:{...devices['Desktop Chrome']} }, { name:'Firefox', use:{...devices['Desktop Firefox']} }, { name:'WebKit', use:{...devices['Desktop Safari']} }, { name:'Mobile Chrome', use:{...devices['Pixel 5']} }, { name:'Mobile Safari', use:{...devices['iPhone 12']} } ],
   outputDir: 'reports/test-results'
 });

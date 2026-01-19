@@ -171,13 +171,18 @@ CommonAssertions.assertInRange(user.id, 0, 1000);
 
 ```
 src/
+├── services/
+│   ├── dogapiService.ts          ← API service classes
+│   ├── jsonplaceholderService.ts
+│   ├── pokeapiService.ts
+│   └── ...
+│
 ├── helpers/
 │   ├── base/
 │   │   └── BaseAPIService.ts          ← Extend this for new services
 │   ├── common/
 │   │   ├── CommonAssertions.ts        ← Use in all tests
 │   │   └── TestDataFactory.ts         ← Use for test data
-│   ├── [ServiceName]Service.ts        ← Service classes
 │   ├── pages/
 │   │   └── [PageName].ts              ← Page objects
 │   ├── apiValidation.ts
@@ -191,7 +196,7 @@ src/
 │
 └── pages/
     ├── LoginPage.ts
-    └── Guru99Page.ts
+    └── DashboardPage.ts
 ```
 
 ---
@@ -313,8 +318,16 @@ import { Guru99Page } from '@pages/Guru99Page';
 # Run all tests
 npm test
 
+# Run specific test suites
+npm run test:ui      # UI tests
+npm run test:api     # API tests
+npm run test:mobile  # Mobile tests (Pixel 5 & iPhone 12)
+
+# Run BDD tests
+npm run bdd
+
 # Run specific file
-npm test -- jsonplaceholder-refactored.spec.ts
+npm test -- jsonplaceholder.spec.ts
 
 # Run with UI
 npm test -- --ui
@@ -322,8 +335,8 @@ npm test -- --ui
 # Run in debug mode
 npm test -- --debug
 
-# Run with coverage
-npm test -- --coverage
+# Generate Allure report
+npm run allure:report
 ```
 
 ### Building
@@ -331,6 +344,19 @@ npm test -- --coverage
 ```bash
 # Check for TypeScript errors
 npm run build
+```
+
+### Reports
+
+```bash
+# View Playwright HTML report
+npm run test:report
+
+# View Allure detailed report
+npm run allure:report
+
+# View BDD HTML report
+npm run bdd:report
 ```
 
 ### Documentation
