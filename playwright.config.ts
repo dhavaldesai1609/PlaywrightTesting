@@ -12,7 +12,7 @@ export default defineConfig({
   timeout: 120000, // 120 seconds per test (increased for API tests)
   fullyParallel: true,
   retries: process.env.CI ? 2 : 0,
-  reporter: [ ['list'], ['junit', { outputFile: 'reports/junit-playwright.xml' }], ['html', { outputFolder: 'playwright-report', open: 'never' }] ],
+  reporter: [ ['list'], ['junit', { outputFile: 'reports/junit-playwright.xml' }], ['html', { outputFolder: 'playwright-report', open: 'never' }], ['allure-playwright'] ],
   use: { baseURL: process.env.BASE_URL || 'https://playwright.dev', trace: 'on-first-retry', screenshot: 'only-on-failure', video: 'retain-on-failure' },
   projects: [ { name:'Chromium', use:{...devices['Desktop Chrome']} }, { name:'Firefox', use:{...devices['Desktop Firefox']} }, { name:'WebKit', use:{...devices['Desktop Safari']} } ],
   outputDir: 'reports/test-results'
