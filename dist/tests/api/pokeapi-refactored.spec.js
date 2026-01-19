@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { PokéAPIService } from '@helpers/pokeapiService';
+import { PokéAPIService } from '@services/pokeapiService';
 /**
  * PokéAPI Tests - Service-Based Pattern
  * Uses PokéAPIService for reusable methods

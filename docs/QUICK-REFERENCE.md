@@ -3,21 +3,20 @@
 ## 📚 Helper Classes Overview
 
 ### 1. BaseAPIService
-**What**: Abstract base class for all API services
+**What**: Abstract base class for reusable API operations
 **Location**: `src/helpers/base/BaseAPIService.ts`
-**When to use**: Extend when creating new API service classes
+**When to use**: Extend when creating new service classes
 
 ```typescript
-// Creating a new service
 import { BaseAPIService } from './base/BaseAPIService';
 
-export class MyAPIService extends BaseAPIService {
+export class ApiService extends BaseAPIService {
   constructor(context: APIRequestContext) {
     super(context, 'https://api.example.com');
   }
 
-  async getResource(id: number) {
-    return this.get(`/resource/${id}`);
+  async fetchData(id: number) {
+    return this.get(`/endpoint/${id}`);
   }
 }
 ```
@@ -36,71 +35,63 @@ export class MyAPIService extends BaseAPIService {
 ---
 
 ### 2. CommonAssertions
-**What**: Centralized assertion library
+**What**: Centralized assertion library for consistent test validation
 **Location**: `src/helpers/common/CommonAssertions.ts`
-**When to use**: In every test for consistent validations
+**When to use**: In all tests for uniform assertion patterns
 
 ```typescript
 import { CommonAssertions } from '@helpers/common/CommonAssertions';
 
 // Array assertions
-CommonAssertions.assertArrayCount(posts, 10, 'posts returned');
-CommonAssertions.assertArrayNotEmpty(users, 'users list');
+CommonAssertions.assertArrayNotEmpty(data, 'collection');
+CommonAssertions.assertArrayCount(data, expectedCount);
+CommonAssertions.assertNoDuplicates(ids);
 
 // Property assertions
-CommonAssertions.assertHasProperties(post, ['id', 'title', 'body']);
-CommonAssertions.assertPropertyType(user, 'email', 'string');
-CommonAssertions.assertNestedProperty(user, 'address.city');
+CommonAssertions.assertHasProperties(obj, ['id', 'name', 'email']);
+CommonAssertions.assertPropertyType(obj.name, 'name', 'string');
+CommonAssertions.assertNestedProperty(obj, 'address.city');
 
 // Value assertions
-CommonAssertions.assertContains(tags, 'javascript', 'name');
-CommonAssertions.assertInRange(score, 0, 100);
-CommonAssertions.assertNoDuplicates(ids, 'id');
-
-// Data assertions
-CommonAssertions.assertNoNullValues(post);
-CommonAssertions.assertSorted(users, u => u.name, 'asc');
-CommonAssertions.assertRecentDate(createdAt, 3600); // Within 1 hour
+CommonAssertions.assertContains(array, expectedValue);
+CommonAssertions.assertInRange(value, min, max);
+CommonAssertions.assertNoNullValues(obj);
+CommonAssertions.assertSorted(array, selector, 'asc');
 
 // Performance assertions
-CommonAssertions.assertResponseTime(duration, 1000); // < 1 second
+CommonAssertions.assertResponseTime(duration, maxMs);
+CommonAssertions.assertRecentDate(date, seconds);
 ```
 
 ---
 
 ### 3. TestDataFactory
-**What**: Generate consistent test data
+**What**: Generate reusable test data without duplication
 **Location**: `src/helpers/common/TestDataFactory.ts`
-**When to use**: Before test execution, instead of hard-coding data
+**When to use**: For test data generation instead of hard-coding
 
 ```typescript
 import { TestDataFactory } from '@helpers/common/TestDataFactory';
 
-// Generate single records
-const user = TestDataFactory.generateUser();
-const post = TestDataFactory.generatePost();
-const comment = TestDataFactory.generateComment();
-
-// With customization
-const customUser = TestDataFactory.generateUser({ 
+// Generate test objects
+const testObject = TestDataFactory.generateUser();
+const customObject = TestDataFactory.generateUser({ 
   email: 'custom@example.com' 
 });
 
-// Generate multiple
-const users = TestDataFactory.generateArray(
+// Generate collections
+const items = TestDataFactory.generateArray(
   () => TestDataFactory.generateUser(), 
-  5  // Generate 5 users
+  count
 );
 
 // Random utilities
 const randomEmail = TestDataFactory.randomEmail();
-const randomString = TestDataFactory.randomString(10);
+const randomString = TestDataFactory.randomString(length);
 const randomUUID = TestDataFactory.randomUUID();
-const randomNumber = TestDataFactory.randomNumber(1, 100);
-
-// Date utilities
-const pastDate = TestDataFactory.generatePastDate(7); // 7 days ago
-const futureDate = TestDataFactory.generateFutureDate(7); // 7 days from now
+const randomNumber = TestDataFactory.randomNumber(min, max);
+const pastDate = TestDataFactory.generatePastDate(days);
+const futureDate = TestDataFactory.generateFutureDate(days);
 ```
 
 ---
@@ -182,18 +173,14 @@ CommonAssertions.assertInRange(user.id, 0, 1000);
 src/
 ├── helpers/
 │   ├── base/
-│   │   └── BaseAPIService.ts              ← Extend this for new services
-│   ├── api/
-│   │   └── services/
-│   │       ├── jsonplaceholderService.ts
-│   │       ├── pokeapiService.ts
-│   │       ├── rickandmortyService.ts
-│   │       ├── opentriviaService.ts
-│   │       └── dogapiService.ts
+│   │   └── BaseAPIService.ts          ← Extend this for new services
 │   ├── common/
-│   │   ├── CommonAssertions.ts            ← Use in all tests
-│   │   └── TestDataFactory.ts             ← Use for test data
-│   ├── apiValidation.ts                   ← Legacy (being phased out)
+│   │   ├── CommonAssertions.ts        ← Use in all tests
+│   │   └── TestDataFactory.ts         ← Use for test data
+│   ├── [ServiceName]Service.ts        ← Service classes
+│   ├── pages/
+│   │   └── [PageName].ts              ← Page objects
+│   ├── apiValidation.ts
 │   ├── schema.ts
 │   └── a11y.ts
 │
@@ -278,8 +265,8 @@ const customUser = TestDataFactory.generateUser({
 
 ```typescript
 // Services
-import { JSONPlaceholderService } from '@helpers/jsonplaceholderService';
-import { PokéAPIService } from '@helpers/pokeapiService';
+import { JSONPlaceholderService } from '@services/jsonplaceholderService';
+import { PokéAPIService } from '@services/pokeapiService';
 
 // Assertions
 import { CommonAssertions } from '@helpers/common/CommonAssertions';

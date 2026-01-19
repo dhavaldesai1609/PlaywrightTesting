@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { OpenTriviaService } from '@helpers/opentriviaService';
+import { OpenTriviaService } from '@services/opentriviaService';
 /**
  * OpenTrivia API Tests - Service-Based Pattern
  * Uses OpenTriviaService for reusable methods

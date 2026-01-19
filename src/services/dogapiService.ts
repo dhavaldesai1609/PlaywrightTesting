@@ -1,5 +1,5 @@
 import { APIRequestContext, expect } from '@playwright/test';
-import { APIResponseValidator, APIRequestBuilder } from './apiValidation';
+import { APIResponseValidator, APIRequestBuilder } from '../helpers/apiValidation';
 
 /**
  * Dog API Service

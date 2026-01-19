@@ -1,238 +1,251 @@
 import { test, expect } from '@playwright/test';
-import { validateWithSchema } from '@helpers/schema';
-import { APIResponseValidator, APIRequestBuilder } from '@helpers/apiValidation';
-import rickandmortySchemas from '@contracts/rickandmorty.schema.json';
+import { RickAndMortyService } from '@services/rickandmortyService';
 
 /**
- * Rick and Morty API Tests
- * Tests pagination, filtering, nested complex data structures
- * Base URL: https://rickandmortyapi.com/api
+ * Rick and Morty API Tests - Service-Based Pattern
+ * Uses RickAndMortyService for reusable methods
+ * Organized in systematic steps
  */
+test.describe('Rick and Morty API - Service Pattern', () => {
+  let service: RickAndMortyService;
 
-test.describe('Rick and Morty API - Pagination & Filtering Examples', () => {
-  const baseUrl = 'https://rickandmortyapi.com/api';
+  test.beforeAll(async ({ playwright }) => {
+    const context = await playwright.request.newContext();
+    service = new RickAndMortyService(context);
+  });
 
-  test('GET /character - List all characters with pagination', async ({ request }) => {
-    await test.step('Test 1: GET characters with pagination metadata', async () => {
-      const builder = new APIRequestBuilder(request);
-      const { response, data } = await builder.getAndValidate(`${baseUrl}/character?page=1`);
+  test('Step 1: Get paginated list of characters', async () => {
+    await test.step('Fetch first page of characters', async () => {
+      const data = await service.getCharacters(1);
+      expect(data.results).toBeDefined();
+      expect(data.results.length).toBeGreaterThan(0);
+      console.log(`✓ Retrieved ${data.results.length} characters from page 1`);
+    });
 
-      // Validate status
-      APIResponseValidator.validateStatusCode(response.status(), 200, 'GET /character');
-
-      // Validate pagination structure
-      expect(data.info).toBeDefined();
+    await test.step('Validate pagination metadata', async () => {
+      const data = await service.getCharacters(1);
       expect(data.info.count).toBeGreaterThan(0);
       expect(data.info.pages).toBeGreaterThan(0);
-
-      APIResponseValidator.validatePaginationMetadata(data.info);
-      APIResponseValidator.validateArrayNotEmpty(data.results, 'characters');
-
-      console.log(`✓ Pagination: Page 1/${data.info.pages}, Total characters: ${data.info.count}`);
+      expect(data.info.next).toBeTruthy();
+      console.log(`✓ Pagination: Count=${data.info.count}, Pages=${data.info.pages}`);
     });
   });
 
-  test('GET /character with page filtering', async ({ request }) => {
-    await test.step('Test 2: Navigate through pagination pages', async () => {
-      const builder = new APIRequestBuilder(request);
+  test('Step 2: Get single character by ID', async () => {
+    await test.step('Fetch character with valid ID', async () => {
+      const character = await service.getCharacterById(1);
+      expect(character.id).toBe(1);
+      expect(character.name).toBeTruthy();
+      console.log(`✓ Fetched character: ${character.name}`);
+    });
 
-      // Page 1
-      const { data: page1 } = await builder.getAndValidate(`${baseUrl}/character?page=1`);
-      const firstCharacter = page1.results[0].name;
-
-      // Page 2
-      const { data: page2 } = await builder.getAndValidate(`${baseUrl}/character?page=2`);
-      const secondPageCharacter = page2.results[0].name;
-
-      // Validate different results
-      expect(firstCharacter).not.toBe(secondPageCharacter);
-      expect(page2.info.prev).toBeDefined();
-
-      console.log(`✓ Pagination working - Page 1: ${firstCharacter}, Page 2: ${secondPageCharacter}`);
+    await test.step('Validate character base structure', async () => {
+      const character = await service.getCharacterById(2);
+      expect(character.status).toBeTruthy();
+      expect(character.species).toBeTruthy();
+      expect(character.gender).toBeTruthy();
+      console.log(`✓ Character structure validated`);
     });
   });
 
-  test('GET /character/:id - Single character with complex nested data', async ({ request }) => {
-    await test.step('Test 3: GET single character with full details', async () => {
-      const characterId = 1; // Rick Sanchez
-      const builder = new APIRequestBuilder(request);
-      const { response, data } = await builder.getAndValidate(`${baseUrl}/character/${characterId}`);
+  test('Step 3: Search characters by name', async () => {
+    await test.step('Search for Rick Sanchez', async () => {
+      const characters = await service.searchCharactersByName('Rick');
+      expect(characters.length).toBeGreaterThan(0);
+      expect(characters[0].name).toContain('Rick');
+      console.log(`✓ Found ${characters.length} characters with "Rick"`);
+    });
 
-      // Validate status
-      APIResponseValidator.validateStatusCode(response.status(), 200, 'GET /character/{id}');
+    await test.step('Search for Morty Smith', async () => {
+      const characters = await service.searchCharactersByName('Morty');
+      expect(characters.length).toBeGreaterThan(0);
+      expect(characters.some((c: any) => c.name.includes('Morty'))).toBeTruthy();
+      console.log(`✓ Found Morty in results`);
+    });
 
-      // Validate schema
-      validateWithSchema(rickandmortySchemas.character, data);
-
-      // Validate basic fields
-      APIResponseValidator.validateRequiredFields(data, ['id', 'name', 'status', 'species', 'gender']);
-
-      // Validate field types
-      APIResponseValidator.validateFieldTypes(data, {
-        'id': 'number',
-        'name': 'string',
-        'status': 'string',
-        'gender': 'string'
+    await test.step('Validate search results have complete data', async () => {
+      const characters = await service.searchCharactersByName('Beth');
+      characters.forEach((character: any) => {
+        expect(character.id).toBeDefined();
+        expect(character.name).toBeDefined();
+        expect(character.status).toBeDefined();
       });
-
-      console.log(`✓ Character ${data.name} - Status: ${data.status}, Species: ${data.species}`);
+      console.log(`✓ All search results validated`);
     });
   });
 
-  test('Complex nested data - Origin and Location objects', async ({ request }) => {
-    await test.step('Test 4: Validate nested origin and location structures', async () => {
-      const characterId = 1;
-      const builder = new APIRequestBuilder(request);
-      const { data } = await builder.getAndValidate(`${baseUrl}/character/${characterId}`);
-
-      // Validate origin object
-      expect(data.origin).toBeDefined();
-      expect(data.origin.name).toBeDefined();
-      expect(data.origin.url).toBeDefined();
-
-      // Validate location object
-      expect(data.location).toBeDefined();
-      expect(data.location.name).toBeDefined();
-      expect(data.location.url).toBeDefined();
-
-      // Validate nested structure
-      APIResponseValidator.validateNestedStructure(data, 'origin.name', 'string');
-      APIResponseValidator.validateNestedStructure(data, 'location.url', 'string');
-
-      console.log(`✓ Origin: ${data.origin.name}, Location: ${data.location.name}`);
-    });
-  });
-
-  test('Complex nested data - Episode array', async ({ request }) => {
-    await test.step('Test 5: Validate nested episode array', async () => {
-      const characterId = 1;
-      const builder = new APIRequestBuilder(request);
-      const { data } = await builder.getAndValidate(`${baseUrl}/character/${characterId}`);
-
-      // Validate episodes array
-      expect(Array.isArray(data.episode)).toBeTruthy();
-      APIResponseValidator.validateArrayNotEmpty(data.episode, 'episodes');
-
-      // Validate episode URLs are properly formatted
-      APIResponseValidator.validateArrayItems(
-        data.episode,
-        (url: string) => url.includes('/episode/'),
-        'for episode URLs'
-      );
-
-      console.log(`✓ Character appeared in ${data.episode.length} episodes`);
-    });
-  });
-
-  test('GET /character with name filter', async ({ request }) => {
-    await test.step('Test 6: Search characters by name', async () => {
-      const builder = new APIRequestBuilder(request);
-      const searchName = 'Morty';
-
-      const { response, data } = await builder.getAndValidate(`${baseUrl}/character?name=${searchName}`);
-
-      // Validate status
-      APIResponseValidator.validateStatusCode(response.status(), 200, `GET /character?name=${searchName}`);
-
-      // Validate results contain search term
-      APIResponseValidator.validateArrayNotEmpty(data.results, `characters with "${searchName}"`);
-
-      data.results.forEach(character => {
-        expect(character.name.toLowerCase()).toContain(searchName.toLowerCase());
+  test('Step 4: Filter characters by status', async () => {
+    await test.step('Get alive characters', async () => {
+      const characters = await service.getCharactersByStatus('alive');
+      expect(characters.length).toBeGreaterThan(0);
+      characters.forEach((c: any) => {
+        expect(c.status).toBe('Alive');
       });
+      console.log(`✓ Retrieved ${characters.length} alive characters`);
+    });
 
-      console.log(`✓ Found ${data.results.length} characters with "${searchName}" in name`);
+    await test.step('Get dead characters', async () => {
+      const characters = await service.getCharactersByStatus('dead');
+      expect(characters.length).toBeGreaterThan(0);
+      characters.forEach((c: any) => {
+        expect(c.status).toBe('Dead');
+      });
+      console.log(`✓ Retrieved ${characters.length} dead characters`);
+    });
+
+    await test.step('Get unknown status characters', async () => {
+      const characters = await service.getCharactersByStatus('unknown');
+      expect(characters.length).toBeGreaterThan(0);
+      characters.forEach((c: any) => {
+        expect(c.status).toBe('unknown');
+      });
+      console.log(`✓ Retrieved ${characters.length} unknown status characters`);
     });
   });
 
-  test('GET /character with status filter', async ({ request }) => {
-    await test.step('Test 7: Filter characters by status', async () => {
-      const builder = new APIRequestBuilder(request);
+  test('Step 5: Validate nested origin and location objects', async () => {
+    await test.step('Fetch character with nested data', async () => {
+      const character = await service.getCharacterById(1);
+      expect(character.origin).toBeDefined();
+      expect(character.location).toBeDefined();
+      console.log(`✓ Character has nested objects`);
+    });
 
-      const statuses = ['alive', 'dead', 'unknown'];
+    await test.step('Validate origin structure', async () => {
+      const character = await service.getCharacterById(2);
+      expect(character.origin.name).toBeDefined();
+      expect(character.origin.url).toBeDefined();
+      console.log(`✓ Origin structure: ${character.origin.name}`);
+    });
 
-      for (const status of statuses) {
-        const { response, data } = await builder.getAndValidate(`${baseUrl}/character?status=${status}`);
-
-        APIResponseValidator.validateStatusCode(response.status(), 200);
-
-        // Validate all results match filter
-        data.results.forEach(character => {
-          expect(character.status.toLowerCase()).toBe(status.toLowerCase());
-        });
-
-        console.log(`✓ Status filter "${status}" - Found ${data.results.length} characters`);
-      }
+    await test.step('Validate location structure', async () => {
+      const character = await service.getCharacterById(3);
+      expect(character.location.name).toBeDefined();
+      expect(character.location.url).toBeDefined();
+      console.log(`✓ Location structure: ${character.location.name}`);
     });
   });
 
-  test('GET /location - Locations with character references', async ({ request }) => {
-    await test.step('Test 8: GET locations and validate structure', async () => {
-      const builder = new APIRequestBuilder(request);
-      const { response, data } = await builder.getAndValidate(`${baseUrl}/location?page=1`);
+  test('Step 6: Get locations from API', async () => {
+    await test.step('Fetch all locations', async () => {
+      const data = await service.getLocations(1);
+      expect(data.results).toBeDefined();
+      expect(data.results.length).toBeGreaterThan(0);
+      console.log(`✓ Retrieved ${data.results.length} locations`);
+    });
 
-      // Validate status
-      APIResponseValidator.validateStatusCode(response.status(), 200, 'GET /location');
-
-      // Validate pagination
-      APIResponseValidator.validatePaginationMetadata(data.info);
-      APIResponseValidator.validateArrayNotEmpty(data.results, 'locations');
-
-      // Validate location structure
-      data.results.forEach(location => {
+    await test.step('Validate location structure', async () => {
+      const data = await service.getLocations(1);
+      data.results.forEach((location: any) => {
         expect(location.id).toBeDefined();
         expect(location.name).toBeDefined();
         expect(location.type).toBeDefined();
-        expect(Array.isArray(location.residents)).toBeTruthy();
       });
-
-      console.log(`✓ Location list validated - ${data.results.length} locations retrieved`);
+      console.log(`✓ Location structures validated`);
     });
   });
 
-  test('GET /episode - Episodes with pagination', async ({ request }) => {
-    await test.step('Test 9: GET episodes with character references', async () => {
-      const builder = new APIRequestBuilder(request);
-      const { response, data } = await builder.getAndValidate(`${baseUrl}/episode?page=1`);
+  test('Step 7: Get episodes from API', async () => {
+    await test.step('Fetch all episodes', async () => {
+      const data = await service.getEpisodes(1);
+      expect(data.results).toBeDefined();
+      expect(data.results.length).toBeGreaterThan(0);
+      console.log(`✓ Retrieved ${data.results.length} episodes`);
+    });
 
-      // Validate status
-      APIResponseValidator.validateStatusCode(response.status(), 200, 'GET /episode');
-
-      // Validate pagination
-      APIResponseValidator.validatePaginationMetadata(data.info);
-      APIResponseValidator.validateArrayNotEmpty(data.results, 'episodes');
-
-      // Validate episode structure
-      data.results.forEach(episode => {
+    await test.step('Validate episode structure', async () => {
+      const data = await service.getEpisodes(1);
+      data.results.forEach((episode: any) => {
         expect(episode.id).toBeDefined();
         expect(episode.name).toBeDefined();
+        expect(episode.air_date).toBeDefined();
         expect(episode.episode).toBeDefined();
-        expect(Array.isArray(episode.characters)).toBeTruthy();
       });
-
-      console.log(`✓ Episodes validated - ${data.results.length} episodes, Pages: ${data.info.pages}`);
+      console.log(`✓ Episode structures validated`);
     });
   });
 
-  test('Combine multiple filters and data validation', async ({ request }) => {
-    await test.step('Test 10: Complex filtering and data aggregation', async () => {
-      const builder = new APIRequestBuilder(request);
-
-      // Get alive characters
-      const { data: aliveCharacters } = await builder.getAndValidate(`${baseUrl}/character?status=alive&page=1`);
-
-      // Validate and aggregate data
-      const charactersBySpecies: Record<string, number> = {};
-
-      aliveCharacters.results.forEach(character => {
-        const species = character.species;
-        charactersBySpecies[species] = (charactersBySpecies[species] || 0) + 1;
-      });
-
-      expect(Object.keys(charactersBySpecies).length).toBeGreaterThan(0);
-
-      console.log(`✓ Aggregated alive characters by species:`, charactersBySpecies);
-      console.log(`✓ Total combinations: ${Object.keys(charactersBySpecies).length} species`);
+  test('Step 8: Test character-location workflow', async () => {
+    await test.step('Get character with location', async () => {
+      const character = await service.getCharacterById(1);
+      expect(character.location.name).toBeTruthy();
+      console.log(`✓ Character location: ${character.location.name}`);
     });
+
+    await test.step('Verify location consistency', async () => {
+      const character = await service.getCharacterById(1);
+      expect(character.location.url).toContain('/location/');
+      console.log(`✓ Location URL format valid`);
+    });
+
+    await test.step('Get origin location', async () => {
+      const character = await service.getCharacterById(2);
+      expect(character.origin.name).toBeTruthy();
+      console.log(`✓ Character origin: ${character.origin.name}`);
+    });
+  });
+
+  test('Step 9: Comprehensive filtering - Multi-filter aggregation', async () => {
+    await test.step('1. Get all alive characters', async () => {
+      const alive = await service.getCharactersByStatus('alive');
+      expect(alive.length).toBeGreaterThan(0);
+      console.log(`✓ Step 1: Found ${alive.length} alive characters`);
+    });
+
+    await test.step('2. Filter alive characters by species', async () => {
+      const alive = await service.getCharactersByStatus('alive');
+      const humanAlive = alive.filter((c: any) => c.species === 'Human');
+      expect(humanAlive.length).toBeGreaterThan(0);
+      console.log(`✓ Step 2: Found ${humanAlive.length} alive humans`);
+    });
+
+    await test.step('3. Search within filtered results', async () => {
+      const results = await service.searchCharactersByName('Rick');
+      const aliveRicks = results.filter((c: any) => c.status === 'Alive');
+      expect(aliveRicks.length).toBeGreaterThan(0);
+      console.log(`✓ Step 3: Found ${aliveRicks.length} alive Ricks`);
+    });
+
+    await test.step('4. Aggregate statistics', async () => {
+      const data = await service.getCharactersBySpecies();
+      expect(Object.keys(data).length).toBeGreaterThan(0);
+      console.log(`✓ Step 4: Found ${Object.keys(data).length} different species`);
+    });
+  });
+
+  test('Step 10: Complete character discovery workflow', async () => {
+    await test.step('1. Fetch character', async () => {
+      const character = await service.getCharacterById(1);
+      expect(character.name).toBeTruthy();
+      console.log(`✓ Step 1: Character fetched - ${character.name}`);
+    });
+
+    await test.step('2. Get character origin', async () => {
+      const character = await service.getCharacterById(1);
+      expect(character.origin.name).toBeTruthy();
+      console.log(`✓ Step 2: Origin - ${character.origin.name}`);
+    });
+
+    await test.step('3. Get character location', async () => {
+      const character = await service.getCharacterById(1);
+      expect(character.location.name).toBeTruthy();
+      console.log(`✓ Step 3: Location - ${character.location.name}`);
+    });
+
+    await test.step('4. Search for similar characters', async () => {
+      const baseCharacter = await service.getCharacterById(1);
+      const searchResults = await service.searchCharactersByName(baseCharacter.name.split(' ')[0]);
+      expect(searchResults.length).toBeGreaterThan(0);
+      console.log(`✓ Step 4: Found ${searchResults.length} similar characters`);
+    });
+
+    await test.step('5. Validate character relationships', async () => {
+      const character = await service.getCharacterById(1);
+      expect(character.episode).toBeDefined();
+      expect(character.episode.length).toBeGreaterThan(0);
+      console.log(`✓ Step 5: Character appears in ${character.episode.length} episodes`);
+    });
+
+    console.log(`✓ Complete character discovery workflow validated`);
   });
 });

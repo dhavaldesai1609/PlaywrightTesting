@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { JSONPlaceholderService } from '@helpers/jsonplaceholderService';
+import { JSONPlaceholderService } from '@services/jsonplaceholderService';
 /**
  * JSONPlaceholder API Tests - Service-Based Pattern
  * Uses JSONPlaceholderService for reusable methods

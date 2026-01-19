@@ -31,9 +31,9 @@ A comprehensive **Playwright-based testing framework** with UI, API, BDD tests a
 ### 🧪 Test Coverage
 - **60+ Tests** across UI, API, BDD, and A11y
 - **10-Step Systematic Tests** - Clear workflow demonstration
-- **5 API Services** - JSONPlaceholder, PokéAPI, Rick & Morty, OpenTrivia, Dog API
+- **API Services** - Reusable service classes for REST APIs
 - **Schema Validation** - JSON schema validation for responses
-- **Page Objects** - Guru99, LoginPage reusable UI methods
+- **Page Objects** - Reusable UI methods and selectors
 
 ### 🏗️ Architecture Highlights
 - **BaseAPIService** - Abstract base class eliminating code duplication
@@ -46,7 +46,7 @@ A comprehensive **Playwright-based testing framework** with UI, API, BDD tests a
 - ✅ **0% Duplication** - Consolidated helpers
 - ✅ **85/100 Maintainability** - Clean architecture
 - ✅ **100% Type Safe** - Full TypeScript coverage
-- ✅ **14 Documentation Files** - Comprehensive guides
+- ✅ **13 Documentation Files** - Comprehensive guides
 - ✅ **Production Ready** - Build passing, zero errors
 
 ## 🚀 Quick Start
@@ -100,34 +100,31 @@ npx playwright show-report
 ```
 PlaywrightTesting/
 ├── src/
-│   ├── pages/                    # Page Objects (UI)
-│   │   ├── Guru99Page.ts
-│   │   └── LoginPage.ts
-│   ├── helpers/                  # Service Classes & Utilities
-│   │   ├── jsonplaceholderService.ts
-│   │   ├── pokeapiService.ts
-│   │   ├── rickandmortyService.ts
-│   │   ├── opentriviaService.ts
-│   │   ├── dogapiService.ts
+│   ├── helpers/
+│   │   ├── base/
+│   │   │   └── BaseAPIService.ts        # Abstract base class
+│   │   ├── common/
+│   │   │   ├── CommonAssertions.ts      # Assertion library
+│   │   │   └── TestDataFactory.ts       # Test data generator
+│   │   ├── [ServiceName]Service.ts      # Reusable service classes
+│   │   ├── pages/
+│   │   │   └── [PageName].ts            # Page objects for UI tests
 │   │   ├── apiValidation.ts
 │   │   ├── schema.ts
 │   │   └── a11y.ts
-│   └── contracts/                # JSON Schemas
-│       ├── jsonplaceholder.schema.json
-│       ├── pokeapi.schema.json
-│       └── rickandmorty.schema.json
+│   └── contracts/
+│       └── [schema].json                # JSON schemas for validation
 ├── tests/
-│   ├── ui/                       # UI Tests
-│   │   ├── guru99.spec.ts
-│   │   ├── guru99-example.spec.ts
-│   │   ├── login.spec.ts
-│   │   └── visual.spec.ts
-│   ├── api/                      # API Tests
-│   │   ├── jsonplaceholder-refactored.spec.ts
-│   │   ├── pokeapi-refactored.spec.ts
-│   │   ├── rickandmorty-refactored.spec.ts
-│   │   ├── opentrivia-refactored.spec.ts
-│   │   ├── dogapi-refactored.spec.ts
+│   ├── ui/                              # UI tests
+│   │   └── [page].spec.ts
+│   ├── api/                             # API tests
+│   │   └── [service]-refactored.spec.ts
+│   ├── bdd/                             # BDD tests
+│   │   ├── features/
+│   │   ├── steps/
+│   │   └── support/
+│   └── a11y/                            # Accessibility tests
+│       └── a11y.spec.ts
 │   │   └── [original test files]
 │   ├── bdd/                      # BDD Tests
 │   │   ├── features/

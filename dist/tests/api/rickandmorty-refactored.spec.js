@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { RickAndMortyService } from '@helpers/rickandmortyService';
+import { RickAndMortyService } from '@services/rickandmortyService';
 /**
  * Rick and Morty API Tests - Service-Based Pattern
  * Uses RickAndMortyService for reusable methods

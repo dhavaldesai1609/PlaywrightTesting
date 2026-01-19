@@ -1,7 +1,7 @@
 import { APIRequestContext } from '@playwright/test';
-import { APIResponseValidator, APIRequestBuilder } from './apiValidation';
+import { APIResponseValidator, APIRequestBuilder } from '../helpers/apiValidation';
 import rickandmortySchemas from '@contracts/rickandmorty.schema.json';
-import { validateWithSchema } from './schema';
+import { validateWithSchema } from '../helpers/schema';
 
 /**
  * Rick and Morty API Service

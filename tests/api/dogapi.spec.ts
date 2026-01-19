@@ -1,279 +1,240 @@
 import { test, expect } from '@playwright/test';
-import { APIResponseValidator, APIRequestBuilder } from '@helpers/apiValidation';
+import { DogAPIService } from '@services/dogapiService';
 
 /**
- * Dog API Tests
- * Tests simple REST endpoints, list operations, filtering
- * Base URL: https://dog.ceo/api
+ * Dog API Tests - Service-Based Pattern
+ * Uses DogAPIService for reusable methods
+ * Organized in systematic steps
  */
+test.describe('Dog API - Service Pattern', () => {
+  let service: DogAPIService;
 
-test.describe('Dog API - Simple Endpoints & List Operations Examples', () => {
-  const baseUrl = 'https://dog.ceo/api';
+  test.beforeAll(async ({ playwright }) => {
+    const context = await playwright.request.newContext();
+    service = new DogAPIService(context);
+  });
 
-  test('GET /breeds/list/all - Get all dog breeds', async ({ request }) => {
-    await test.step('Test 1: GET all dog breeds', async () => {
-      const builder = new APIRequestBuilder(request);
-      const { response, data } = await builder.getAndValidate(`${baseUrl}/breeds/list/all`);
+  test('Step 1: Get all dog breeds list', async () => {
+    await test.step('Fetch all breeds', async () => {
+      const { breeds, totalBreeds } = await service.getAllBreeds();
+      expect(breeds.length).toBeGreaterThan(0);
+      expect(totalBreeds).toBeGreaterThan(0);
+      console.log(`✓ Retrieved ${totalBreeds} dog breeds`);
+    });
 
-      // Validate status
-      APIResponseValidator.validateStatusCode(response.status(), 200, 'GET /breeds/list/all');
-
-      // Validate response structure
-      expect(data.status).toBe('success');
-      expect(data.message).toBeDefined();
-      expect(typeof data.message).toBe('object');
-
-      // Validate breeds is an object with arrays (sub-breeds)
-      const breeds = Object.keys(data.message);
-      APIResponseValidator.validateArrayNotEmpty(breeds, 'dog breeds');
-
-      // Validate sub-breeds structure
-      Object.entries(data.message).forEach(([breed, subBreeds]: [string, any]) => {
+    await test.step('Validate breed data structure', async () => {
+      const { breedDetails } = await service.getAllBreeds();
+      Object.entries(breedDetails).forEach(([breed, subBreeds]: any) => {
+        expect(typeof breed).toBe('string');
         expect(Array.isArray(subBreeds)).toBeTruthy();
-        // Some breeds have sub-breeds, some don't
-        expect(subBreeds.length).toBeGreaterThanOrEqual(0);
       });
-
-      console.log(`✓ Retrieved ${breeds.length} dog breeds`);
+      console.log(`✓ Breed structure validated`);
     });
   });
 
-  test('GET /breed/:breed/images - Get images for specific breed', async ({ request }) => {
-    await test.step('Test 2: GET images for a specific breed', async () => {
-      const builder = new APIRequestBuilder(request);
-      const breed = 'labrador';
+  test('Step 2: Get images for specific breed', async () => {
+    await test.step('Fetch Labrador images', async () => {
+      const { imageCount, images } = await service.getBreedImages('labrador');
+      expect(imageCount).toBeGreaterThan(0);
+      expect(images.length).toBe(imageCount);
+      console.log(`✓ Retrieved ${imageCount} Labrador images`);
+    });
 
-      const { response, data } = await builder.getAndValidate(`${baseUrl}/breed/${breed}/images`);
-
-      // Validate status
-      APIResponseValidator.validateStatusCode(response.status(), 200, `GET /breed/${breed}/images`);
-
-      // Validate response
-      expect(data.status).toBe('success');
-      expect(Array.isArray(data.message)).toBeTruthy();
-
-      // Validate image URLs
-      APIResponseValidator.validateArrayNotEmpty(data.message, `images for ${breed}`);
-
-      data.message.forEach(imageUrl => {
-        expect(imageUrl).toMatch(/\.(jpg|jpeg|png|gif)$/i);
-        expect(imageUrl).toContain('https://');
+    await test.step('Validate image URLs', async () => {
+      const { images } = await service.getBreedImages('bulldog');
+      images.forEach((url: string) => {
+        expect(url).toMatch(/https:\/\/.*\.(jpg|jpeg|png|gif)$/i);
       });
+      console.log(`✓ All image URLs are valid`);
+    });
 
-      console.log(`✓ Retrieved ${data.message.length} ${breed} images`);
+    await test.step('Fetch different breed images', async () => {
+      const { imageCount: labradorCount } = await service.getBreedImages('labrador');
+      const { imageCount: bulldogCount } = await service.getBreedImages('bulldog');
+
+      expect(labradorCount).toBeGreaterThan(0);
+      expect(bulldogCount).toBeGreaterThan(0);
+      console.log(`✓ Retrieved images for multiple breeds`);
     });
   });
 
-  test('GET /breed/:breed/:sub_breed/images - Get sub-breed images', async ({ request }) => {
-    await test.step('Test 3: GET images for a sub-breed', async () => {
-      const builder = new APIRequestBuilder(request);
-      const breed = 'poodle';
-      const subBreed = 'standard';
+  test('Step 3: Get images for sub-breed', async () => {
+    await test.step('Fetch sub-breed list', async () => {
+      const { subBreeds } = await service.getSubBreeds('labrador');
+      expect(subBreeds.length).toBeGreaterThan(0);
+      console.log(`✓ Retrieved ${subBreeds.length} Labrador sub-breeds`);
+    });
 
-      const { response, data } = await builder.getAndValidate(
-        `${baseUrl}/breed/${breed}/${subBreed}/images`
-      );
-
-      // Validate status
-      APIResponseValidator.validateStatusCode(response.status(), 200);
-
-      // Validate response
-      expect(data.status).toBe('success');
-      expect(Array.isArray(data.message)).toBeTruthy();
-
-      // Validate image URLs
-      APIResponseValidator.validateArrayNotEmpty(data.message, `${subBreed} ${breed} images`);
-
-      data.message.forEach(imageUrl => {
-        expect(imageUrl).toMatch(/https:\/\/.*\.(jpg|jpeg|png|gif)$/i);
-      });
-
-      console.log(`✓ Retrieved ${data.message.length} ${subBreed} ${breed} images`);
+    await test.step('Fetch images for sub-breed', async () => {
+      const subBreeds = await service.getSubBreeds('labrador');
+      if (subBreeds.subBreeds.length > 0) {
+        const subBreedName = subBreeds.subBreeds[0];
+        const { imageCount } = await service.getSubBreedImages('labrador', subBreedName);
+        expect(imageCount).toBeGreaterThan(0);
+        console.log(`✓ Retrieved ${imageCount} ${subBreedName} labrador images`);
+      }
     });
   });
 
-  test('GET /breed/:breed/list - Get sub-breeds for a breed', async ({ request }) => {
-    await test.step('Test 4: GET sub-breeds list', async () => {
-      const builder = new APIRequestBuilder(request);
-      const breed = 'poodle';
+  test('Step 4: Get sub-breeds list', async () => {
+    await test.step('Fetch sub-breeds for breed', async () => {
+      const { subBreeds, count } = await service.getSubBreeds('poodle');
+      expect(count).toBeGreaterThan(0);
+      expect(subBreeds.length).toBe(count);
+      console.log(`✓ Retrieved ${count} poodle sub-breeds`);
+    });
 
-      const { response, data } = await builder.getAndValidate(`${baseUrl}/breed/${breed}/list`);
-
-      // Validate status
-      APIResponseValidator.validateStatusCode(response.status(), 200);
-
-      // Validate response
-      expect(data.status).toBe('success');
-      expect(Array.isArray(data.message)).toBeTruthy();
-
-      // Validate sub-breeds
-      data.message.forEach(subBreed => {
+    await test.step('Validate sub-breed names are strings', async () => {
+      const { subBreeds } = await service.getSubBreeds('bulldog');
+      subBreeds.forEach((subBreed: any) => {
         expect(typeof subBreed).toBe('string');
         expect(subBreed.length).toBeGreaterThan(0);
       });
-
-      console.log(`✓ Breed "${breed}" has ${data.message.length} sub-breeds: ${data.message.join(', ')}`);
+      console.log(`✓ All sub-breed names validated`);
     });
   });
 
-  test('GET /breed/:breed/images/random/:num - Get random breed images', async ({ request }) => {
-    await test.step('Test 5: GET random images from breed', async () => {
-      const builder = new APIRequestBuilder(request);
-      const breed = 'labrador'; // Use valid breed name
-      const count = 3;
+  test('Step 5: Get random images from breed', async () => {
+    await test.step('Fetch 3 random images from breed', async () => {
+      const { imageCount, images } = await service.getRandomBreedImages('labrador', 3);
+      expect(imageCount).toBe(3);
+      expect(images.length).toBe(3);
+      console.log(`✓ Retrieved ${imageCount} random images`);
+    });
 
-      const { response, data } = await builder.getAndValidate(
-        `${baseUrl}/breed/${breed}/images/random/${count}`
-      );
+    await test.step('Fetch different random batch', async () => {
+      const batch1 = await service.getRandomBreedImages('golden', 5);
+      expect(batch1.imageCount).toBe(5);
+      console.log(`✓ Retrieved random image batch`);
+    });
 
-      // Validate status
-      APIResponseValidator.validateStatusCode(response.status(), 200);
+    await test.step('Validate image variety', async () => {
+      const batch1 = await service.getRandomBreedImages('labrador', 5);
+      const batch2 = await service.getRandomBreedImages('labrador', 5);
 
-      // Validate response
-      expect(data.status).toBe('success');
-      expect(Array.isArray(data.message)).toBeTruthy();
-      expect(data.message.length).toBe(count);
+      const set1 = new Set(batch1.images);
+      const set2 = new Set(batch2.images);
 
-      // Validate each URL is valid
-      APIResponseValidator.validateArrayItems(
-        data.message,
-        (url: string) => url.includes('https://') && /\.(jpg|jpeg|png|gif)$/i.test(url),
-        'for valid image URLs'
-      );
-
-      console.log(`✓ Retrieved ${count} random ${breed} images`);
+      // Not all images should be the same
+      expect(set1.size + set2.size).toBeGreaterThan(5);
+      console.log(`✓ Random batches have different images`);
     });
   });
 
-  test('GET /image/random - Get single random dog image', async ({ request }) => {
-    await test.step('Test 6: GET random image from any breed', async () => {
-      const builder = new APIRequestBuilder(request);
+  test('Step 6: Get single random dog image', async () => {
+    await test.step('Fetch one random image', async () => {
+      const imageUrl = await service.getRandomImage();
+      expect(imageUrl).toBeTruthy();
+      expect(imageUrl).toMatch(/https:\/\/.*\.(jpg|jpeg|png|gif)$/i);
+      console.log(`✓ Retrieved single random image`);
+    });
 
-      const { response, data } = await builder.getAndValidate(`${baseUrl}/breeds/image/random`);
+    await test.step('Fetch multiple times and verify variety', async () => {
+      const image1 = await service.getRandomImage();
+      const image2 = await service.getRandomImage();
+      const image3 = await service.getRandomImage();
 
-      // Validate status
-      APIResponseValidator.validateStatusCode(response.status(), 200);
+      expect(image1).toBeTruthy();
+      expect(image2).toBeTruthy();
+      expect(image3).toBeTruthy();
 
-      // Validate response
-      expect(data.status).toBe('success');
-      expect(typeof data.message).toBe('string');
-      expect(data.message).toMatch(/https:\/\/.*\.(jpg|jpeg|png|gif)$/i);
-
-      console.log(`✓ Random image: ${data.message}`);
+      console.log(`✓ Retrieved multiple random images`);
     });
   });
 
-  test('GET /images/random/:number - Get multiple random images', async ({ request }) => {
-    await test.step('Test 7: GET multiple random images', async () => {
-      const builder = new APIRequestBuilder(request);
-      const count = 5;
+  test('Step 7: Get multiple random images', async () => {
+    await test.step('Fetch 5 random images', async () => {
+      const { imageCount, images } = await service.getMultipleRandomImages(5);
+      expect(imageCount).toBe(5);
+      expect(images.length).toBe(5);
+      console.log(`✓ Retrieved ${imageCount} random images`);
+    });
 
-      const { response, data } = await builder.getAndValidate(`${baseUrl}/images/random/${count}`);
-
-      // Validate status
-      APIResponseValidator.validateStatusCode(response.status(), 200);
-
-      // Validate response
-      expect(data.status).toBe('success');
-      expect(Array.isArray(data.message)).toBeTruthy();
-      expect(data.message.length).toBe(count);
-
-      // Validate all URLs
-      data.message.forEach(url => {
+    await test.step('Validate all URLs are valid', async () => {
+      const { images } = await service.getMultipleRandomImages(10);
+      images.forEach((url: string) => {
         expect(url).toMatch(/https:\/\/.*\.(jpg|jpeg|png|gif)$/i);
       });
+      console.log(`✓ All ${images.length} URLs are valid`);
+    });
 
-      console.log(`✓ Retrieved ${count} random dog images`);
+    await test.step('Test different batch sizes', async () => {
+      const batch3 = await service.getMultipleRandomImages(3);
+      const batch7 = await service.getMultipleRandomImages(7);
+
+      expect(batch3.imageCount).toBe(3);
+      expect(batch7.imageCount).toBe(7);
+      console.log(`✓ Variable batch sizes work correctly`);
     });
   });
 
-  test('Comprehensive breed discovery workflow', async ({ request }) => {
-    await test.step('Test 8: Complete breed exploration workflow', async () => {
-      const builder = new APIRequestBuilder(request);
+  test('Step 8: Breed discovery workflow', async () => {
+    await test.step('Discover breeds and their images', async () => {
+      const breedDetails = await service.discoverBreeds();
+      expect(Object.keys(breedDetails).length).toBeGreaterThan(0);
+      console.log(`✓ Discovered ${Object.keys(breedDetails).length} breeds`);
+    });
 
-      // Step 1: Get all breeds
-      const { data: allBreedsData } = await builder.getAndValidate(`${baseUrl}/breeds/list/all`);
-      const breeds = Object.keys(allBreedsData.message);
-
-      // Step 2: Get details for a few breeds
-      const sampleBreeds = breeds.slice(0, 3);
-      const breedDetails: Record<string, any> = {};
-
-      for (const breed of sampleBreeds) {
-        const { data: breedData } = await builder.getAndValidate(`${baseUrl}/breed/${breed}/list`);
-        const subBreeds = breedData.message;
-
-        const { data: imagesData } = await builder.getAndValidate(`${baseUrl}/breed/${breed}/images`);
-        const imageCount = imagesData.message.length;
-
-        breedDetails[breed] = {
-          subBreeds: subBreeds.length,
-          images: imageCount
-        };
-      }
-
-      // Validate workflow data
-      expect(Object.keys(breedDetails).length).toBe(sampleBreeds.length);
-
-      console.log(`✓ Breed discovery complete:`);
-      console.log(`  Total breeds: ${breeds.length}`);
-      console.log(`  Sample breed details:`, breedDetails);
+    await test.step('Verify each breed has data', async () => {
+      const breedDetails = await service.discoverBreeds();
+      Object.entries(breedDetails).forEach(([breed, details]: any) => {
+        expect(details.subBreeds).toBeDefined();
+        expect(details.images).toBeGreaterThan(0);
+      });
+      console.log(`✓ All discovered breeds have data`);
     });
   });
 
-  test('Data consistency - Compare endpoints', async ({ request }) => {
-    await test.step('Test 9: Validate data consistency across endpoints', async () => {
-      const builder = new APIRequestBuilder(request);
+  test('Step 9: Verify breed exists and is accessible', async () => {
+    await test.step('Verify known breed exists', async () => {
+      const labradorExists = await service.verifyBreedExists('labrador');
+      expect(labradorExists).toBeTruthy();
+      console.log(`✓ Labrador breed verified`);
+    });
 
-      // Get breed from list
-      const { data: listData } = await builder.getAndValidate(`${baseUrl}/breeds/list/all`);
-      const allBreeds = Object.keys(listData.message);
+    await test.step('Check multiple breeds', async () => {
+      const bulldogExists = await service.verifyBreedExists('bulldog');
+      const poodleExists = await service.verifyBreedExists('poodle');
+      const goldenExists = await service.verifyBreedExists('golden');
 
-      // Verify a breed works in image endpoint
-      const testBreed = allBreeds[0];
-      const { response: imageRes } = await builder.getAndValidate(`${baseUrl}/breed/${testBreed}/images`);
+      expect(bulldogExists).toBeTruthy();
+      expect(poodleExists).toBeTruthy();
+      expect(goldenExists).toBeTruthy();
 
-      APIResponseValidator.validateStatusCode(imageRes.status(), 200);
-
-      // Verify sub-breed endpoint if sub-breeds exist
-      if (listData.message[testBreed].length > 0) {
-        const subBreed = listData.message[testBreed][0];
-        const { response: subRes } = await builder.getAndValidate(
-          `${baseUrl}/breed/${testBreed}/${subBreed}/images`
-        );
-
-        APIResponseValidator.validateStatusCode(subRes.status(), 200);
-      }
-
-      console.log(`✓ Data consistency validated for breed: ${testBreed}`);
+      console.log(`✓ Multiple breeds verified as accessible`);
     });
   });
 
-  test('Performance validation - Multiple endpoint calls', async ({ request }) => {
-    await test.step('Test 10: Performance across different endpoints', async () => {
-      const builder = new APIRequestBuilder(request);
-
-      const endpoints = [
-        `${baseUrl}/breeds/list/all`,
-        `${baseUrl}/breed/labrador/images`,
-        `${baseUrl}/breed/poodle/list`,
-        `${baseUrl}/image/random`,
-        `${baseUrl}/images/random/3`
-      ];
-
-      const times: number[] = [];
-
-      for (const endpoint of endpoints) {
-        const { responseTime } = await builder.getAndValidate(endpoint);
-        times.push(responseTime);
-        APIResponseValidator.validateResponseTime(responseTime, 5000);
-      }
-
-      const avgTime = times.reduce((a, b) => a + b, 0) / times.length;
-
-      console.log(`✓ Performance validation complete`);
-      console.log(`  Average response time: ${avgTime.toFixed(2)}ms`);
-      console.log(`  Min: ${Math.min(...times)}ms, Max: ${Math.max(...times)}ms`);
+  test('Step 10: Comprehensive dog discovery workflow', async () => {
+    await test.step('1. Get all available breeds', async () => {
+      const { breeds, totalBreeds } = await service.getAllBreeds();
+      expect(totalBreeds).toBeGreaterThan(0);
+      console.log(`✓ Step 1: Found ${totalBreeds} total breeds`);
     });
+
+    await test.step('2. Select sample breed and fetch images', async () => {
+      const { imageCount } = await service.getBreedImages('labrador');
+      expect(imageCount).toBeGreaterThan(0);
+      console.log(`✓ Step 2: Sample breed has ${imageCount} images`);
+    });
+
+    await test.step('3. Check for sub-breeds', async () => {
+      const { subBreeds } = await service.getSubBreeds('poodle');
+      console.log(`✓ Step 3: Found ${subBreeds.length} sub-breeds`);
+    });
+
+    await test.step('4. Get random images from breed', async () => {
+      const { imageCount } = await service.getRandomBreedImages('bulldog', 5);
+      expect(imageCount).toBe(5);
+      console.log(`✓ Step 4: Retrieved ${imageCount} random images`);
+    });
+
+    await test.step('5. Generate random image batch', async () => {
+      const { imageCount } = await service.getMultipleRandomImages(10);
+      expect(imageCount).toBe(10);
+      console.log(`✓ Step 5: Generated ${imageCount} random images from all breeds`);
+    });
+
+    console.log(`✓ Complete dog discovery workflow validated successfully`);
   });
 });

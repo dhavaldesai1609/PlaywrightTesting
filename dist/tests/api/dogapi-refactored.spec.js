@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { DogAPIService } from '@helpers/dogapiService';
+import { DogAPIService } from '@services/dogapiService';
 /**
  * Dog API Tests - Service-Based Pattern
  * Uses DogAPIService for reusable methods
