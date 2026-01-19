@@ -1,0 +1,81 @@
+{
+    "pokemon": {
+        "type": "object",
+        "properties": {
+            "id": { "type": "integer" },
+            "name": { "type": "string" },
+            "height": { "type": "integer" },
+            "weight": { "type": "integer" },
+            "types": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "slot": { "type": "integer" },
+                        "type": {
+                            "type": "object",
+                            "properties": {
+                                "name": { "type": "string" },
+                                "url": { "type": "string" }
+                            }
+                        }
+                    }
+                }
+            },
+            "abilities": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "is_hidden": { "type": "boolean" },
+                        "slot": { "type": "integer" },
+                        "ability": {
+                            "type": "object",
+                            "properties": {
+                                "name": { "type": "string" },
+                                "url": { "type": "string" }
+                            }
+                        }
+                    }
+                }
+            },
+            "stats": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "base_stat": { "type": "integer" },
+                        "effort": { "type": "integer" },
+                        "stat": {
+                            "type": "object",
+                            "properties": {
+                                "name": { "type": "string" },
+                                "url": { "type": "string" }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "required": ["id", "name", "height", "weight", "types", "abilities"]
+    },
+    "pokemonList": {
+        "type": "object",
+        "properties": {
+            "count": { "type": "integer" },
+            "next": { "type": ["string", "null"] },
+            "previous": { "type": ["string", "null"] },
+            "results": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "name": { "type": "string" },
+                        "url": { "type": "string" }
+                    }
+                }
+            }
+        },
+        "required": ["count", "results"]
+    }
+}

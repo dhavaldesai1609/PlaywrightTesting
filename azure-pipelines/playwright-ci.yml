@@ -1,0 +1,30 @@
+
+trigger:
+- main
+pool: { vmImage: 'ubuntu-latest' }
+variables: { NODE_VERSION: '20.x', ENV: 'dev' }
+steps:
+- task: NodeTool@0
+  inputs: { versionSpec: $(NODE_VERSION) }
+- script: |
+    npm ci
+    npx playwright install --with-deps
+  displayName: Install
+- script: |
+    export ENV=$(ENV)
+    npx playwright test --reporter=junit,html
+  displayName: Run spec tests
+- task: PublishTestResults@2
+  inputs: { testResultsFormat: 'JUnit', testResultsFiles: 'reports/junit-playwright.xml' }
+- task: PublishBuildArtifacts@1
+  inputs: { PathtoPublish: 'playwright-report', ArtifactName: 'playwright-html-report' }
+- script: |
+    export ENV=$(ENV)
+    npx cucumber-js --config cucumber.js
+    npx cucumber-junit < reports/cucumber.json > reports/cucumber.xml
+    npx multiple-cucumber-html-reporter --reportName 'BDD Report' --jsonDir reports --reportPath reports/bdd-report
+  displayName: Run BDD
+- task: PublishTestResults@2
+  inputs: { testResultsFormat: 'JUnit', testResultsFiles: 'reports/cucumber.xml', testRunTitle: 'BDD' }
+- task: PublishBuildArtifacts@1
+  inputs: { PathtoPublish: 'reports/bdd-report', ArtifactName: 'bdd-html-report' }
